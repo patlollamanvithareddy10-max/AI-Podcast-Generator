@@ -1,0 +1,35 @@
+# AI Podcast Generator — Python Dependencies
+# Install with: pip install -r backend/requirements.txt
+
+# ── Web Framework ─────────────────────────────────────────────────
+flask>=3.0.0
+flask-cors>=4.0.0
+python-dotenv>=1.0.0
+
+# ── Database ──────────────────────────────────────────────────────
+pymongo>=4.6.0
+
+# ── Authentication ────────────────────────────────────────────────
+pyjwt>=2.8.0
+bcrypt>=4.1.0
+
+# ── LLM: Groq (primary) ──────────────────────────────────────────
+groq>=1.0.0
+
+# ── LLM: Google Gemini (optional fallback) ───────────────────────
+google-genai>=1.0.0
+
+# ── TTS: ElevenLabs ──────────────────────────────────────────────
+elevenlabs>=2.0.0
+
+# ── Document Parsing ─────────────────────────────────────────────
+pypdf>=4.0.0
+python-docx>=1.1.0
+python-pptx>=0.6.23
+
+# ── OCR Support (optional — requires system packages) ────────────
+# Windows:  choco install tesseract; pip install pdf2image pytesseract
+# macOS:    brew install tesseract poppler
+# Linux:    sudo apt-get install -y tesseract-ocr poppler-utils
+pytesseract>=0.3.10
+pdf2image>=1.17.0

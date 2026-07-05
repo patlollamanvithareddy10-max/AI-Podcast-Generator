@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PodcastAI — Documents to Podcasts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root {
+  --bg:      #fafaf8;
+  --bg2:     #ffffff;
+  --bg3:     #f3f2ef;
+  --bg4:     #eae9e5;
+  --text:    #18181a;
+  --text2:   #6b6a68;
+  --text3:   #aeada9;
+  --border:  rgba(0,0,0,.08);
+  --border2: rgba(0,0,0,.14);
+  --accent:  #1a6ef5;
+  --accent2: #1558d6;
+  --accentbg:#e8f0fe;
+  --green:   #15803d;
+  --greenbg: #f0fdf4;
+  --red:     #dc2626;
+  --redbg:   #fef2f2;
+  --sidebar: 264px;
+  --topbar:  52px;
+  --r:       10px;
+  --r2:      14px;
+  --shadow:  0 1px 4px rgba(0,0,0,.06);
+  --shadow2: 0 8px 24px rgba(0,0,0,.09);
+}
+[data-theme="dark"] {
+  --bg:      #111110;
+  --bg2:     #1c1c1b;
+  --bg3:     #242423;
+  --bg4:     #2e2e2c;
+  --text:    #f0ede8;
+  --text2:   #908e8a;
+  --text3:   #5a5956;
+  --border:  rgba(255,255,255,.07);
+  --border2: rgba(255,255,255,.12);
+  --accentbg:#1a2744;
+  --greenbg: #0d2818;
+  --redbg:   #2a1010;
+  --shadow:  0 1px 4px rgba(0,0,0,.3);
+  --shadow2: 0 8px 24px rgba(0,0,0,.4);
+}
+
+/* ═══════════════════════════════════════════════
+   BASE
+═══════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Geist',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer;border:none;outline:none}
+input,textarea{outline:none}
+a{color:inherit;text-decoration:none}
+.serif{font-family:'Instrument Serif',serif}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ═══════════════════════════════════════════════
+   APP SHELL
+═══════════════════════════════════════════════ */
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.page{display:none;flex:1;overflow:hidden}
+.page.active{display:flex;flex-direction:column}
+.scrollable{overflow-y:auto;flex:1}
+
+/* ═══════════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════════ */
+.topbar{height:var(--topbar);background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0;position:relative;z-index:50}
+.topbar-logo{font-family:'Instrument Serif',serif;font-size:20px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.topbar-logo .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.topbar-nav{display:flex;gap:1px;margin-left:4px}
+.nav-btn{padding:5px 11px;border-radius:7px;font-size:13px;font-weight:500;color:var(--text2);background:none;border:none;cursor:pointer;transition:.12s;white-space:nowrap}
+.nav-btn:hover,.nav-btn.active{color:var(--text);background:var(--bg3)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+.icon-btn{width:34px;height:34px;border-radius:8px;background:none;border:1px solid var(--border);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;transition:.12s;flex-shrink:0}
+.icon-btn:hover{background:var(--bg3);color:var(--text)}
+.chip{padding:5px 13px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:.12s;border:1px solid var(--border2);background:none;color:var(--text2)}
+.chip:hover{background:var(--bg3);color:var(--text)}
+.chip.filled{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip.filled:hover{background:var(--accent2)}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+#toasts{position:fixed;top:12px;right:12px;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:var(--r);background:var(--bg2);border:1px solid var(--border);box-shadow:var(--shadow2);font-size:13px;font-weight:500;animation:tin .2s ease;max-width:300px;line-height:1.4}
+.toast.ok{border-color:rgba(21,128,61,.3);background:var(--greenbg);color:var(--green)}
+.toast.err{border-color:rgba(220,38,38,.3);background:var(--redbg);color:var(--red)}
+.toast.info{border-color:rgba(26,110,245,.3);background:var(--accentbg);color:var(--accent)}
+@keyframes tin{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translateX(10px)}}
+
+/* ═══════════════════════════════════════════════
+   HOME PAGE
+═══════════════════════════════════════════════ */
+#page-home{background:var(--bg)}
+.home-wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+.hero{padding:72px 0 56px;text-align:center}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:20px;border:1px solid var(--border2);font-size:12px;font-weight:500;color:var(--text2);margin-bottom:28px;letter-spacing:.2px}
+.hero-eyebrow span{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.hero h1{font-family:'Instrument Serif',serif;font-size:clamp(40px,6vw,68px);line-height:1.04;letter-spacing:-.5px;color:var(--text);margin-bottom:20px}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero p{font-size:17px;color:var(--text2);max-width:460px;margin:0 auto 36px;font-weight:300;line-height:1.75}
+.hero-cta{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.btn-hero{padding:11px 26px;border-radius:var(--r);font-size:15px;font-weight:500;cursor:pointer;transition:.15s}
+.btn-hero.solid{background:var(--accent);color:#fff;border:1px solid var(--accent)}
+.btn-hero.solid:hover{background:var(--accent2)}
+.btn-hero.outline{background:none;border:1px solid var(--border2);color:var(--text)}
+.btn-hero.outline:hover{background:var(--bg3)}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding-bottom:72px}
+.feat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:18px;transition:.18s}
+.feat:hover{border-color:var(--border2);box-shadow:var(--shadow2);transform:translateY(-2px)}
+.feat-ico{width:36px;height:36px;border-radius:9px;background:var(--accentbg);color:var(--accent);font-size:18px;display:flex;align-items:center;justify-content:center;margin-bottom:13px}
+.feat h3{font-size:14px;font-weight:600;margin-bottom:5px}
+.feat p{font-size:13px;color:var(--text2);line-height:1.6}
+.home-how{background:var(--bg2);border-top:1px solid var(--border);padding:56px 0}
+.sec-title{font-family:'Instrument Serif',serif;font-size:32px;text-align:center;margin-bottom:6px}
+.sec-sub{font-size:15px;color:var(--text2);text-align:center;margin-bottom:40px}
+.flow{display:flex;justify-content:center;flex-wrap:wrap;gap:0;max-width:680px;margin:0 auto}
+.flow-step{flex:1;min-width:120px;text-align:center;padding:0 10px;position:relative}
+.flow-step:not(:last-child)::after{content:'→';position:absolute;right:-6px;top:16px;color:var(--text3);font-size:18px}
+.flow-n{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.flow-lbl{font-size:13px;font-weight:600;color:var(--text)}
+.flow-sub{font-size:12px;color:var(--text2);margin-top:3px}
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════ */
+#page-dashboard{flex-direction:column}
+.dash-shell{display:flex;flex:1;overflow:hidden}
+
+/* sidebar */
+.sidebar{width:var(--sidebar);flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;transition:transform .2s ease}
+.sb-top{padding:12px 12px 8px}
+.new-btn{width:100%;padding:9px 12px;border-radius:9px;background:var(--accent);color:#fff;font-size:13px;font-weight:500;display:flex;align-items:center;gap:7px;cursor:pointer;border:none;transition:.15s}
+.new-btn:hover{background:var(--accent2)}
+.sb-search{margin-top:8px;position:relative}
+.sb-search input{width:100%;padding:7px 10px 7px 30px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text)}
+.sb-search input::placeholder{color:var(--text3)}
+.sb-search::before{content:'⌕';position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;pointer-events:none}
+.sb-section{padding:8px 14px 3px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.7px}
+.hist-list{flex:1;overflow-y:auto;padding:0 6px 8px}
+.hist-item{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:8px;cursor:pointer;transition:.1s;position:relative}
+.hist-item:hover{background:var(--bg3)}
+.hist-item.active{background:var(--bg4)}
+.hist-ico{font-size:15px;color:var(--text3);flex-shrink:0}
+.hist-info{flex:1;min-width:0}
+.hist-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-date{font-size:11px;color:var(--text3)}
+.hist-del{opacity:0;position:absolute;right:7px;background:none;border:none;color:var(--text3);font-size:13px;padding:2px 5px;border-radius:4px;cursor:pointer;transition:.1s}
+.hist-item:hover .hist-del{opacity:1}
+.hist-del:hover{background:var(--redbg);color:var(--red)}
+.hist-edit{opacity:0;position:absolute;right:30px;background:none;border:none;color:var(--text3);font-size:13px;padding:2px 5px;border-radius:4px;cursor:pointer;transition:.1s}
+.hist-item:hover .hist-edit{opacity:1}
+.sb-empty{padding:24px 14px;text-align:center;color:var(--text3);font-size:13px;line-height:1.6}
+.sb-footer{padding:10px;border-top:1px solid var(--border)}
+.sb-stat{text-align:center;font-size:12px;color:var(--text3)}
+
+/* main panel */
+.main-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+/* status bar */
+.status-bar{padding:10px 20px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap}
+.status-bar label{font-size:13px;color:var(--text2);white-space:nowrap;font-weight:500}
+.url-input{flex:1;min-width:200px;padding:7px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);transition:.15s}
+.url-input:focus{border-color:var(--accent);background:var(--bg2)}
+.url-input::placeholder{color:var(--text3)}
+.status-pill{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);font-size:12px;font-weight:500;white-space:nowrap}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:.3s}
+.sdot.on{background:var(--green);box-shadow:0 0 0 3px rgba(21,128,61,.15)}
+.sdot.off{background:var(--red)}
+.test-btn{padding:6px 13px;border-radius:8px;background:none;border:1px solid var(--border2);color:var(--text2);font-size:13px;font-weight:500;cursor:pointer;transition:.12s;white-space:nowrap}
+.test-btn:hover{background:var(--bg3);color:var(--text)}
+
+/* content area */
+.content{padding:20px;max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+
+/* cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.card-head{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.card-head h3{font-size:14px;font-weight:600;flex:1}
+.card-body{padding:18px}
+
+/* upload */
+.dropzone{border:1.5px dashed var(--border2);border-radius:var(--r);padding:28px 20px;text-align:center;cursor:pointer;transition:.18s;background:var(--bg3)}
+.dropzone:hover,.dropzone.over{border-color:var(--accent);background:var(--accentbg)}
+.dz-ico{font-size:32px;margin-bottom:10px;opacity:.7}
+.dz-title{font-size:14px;font-weight:500;color:var(--text)}
+.dz-hint{font-size:12px;color:var(--text3);margin-top:4px}
+.file-pill{display:flex;align-items:center;gap:9px;padding:9px 13px;background:var(--bg3);border-radius:8px;margin-top:10px}
+.file-pill .fp-name{font-size:13px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-pill .fp-size{font-size:12px;color:var(--text3)}
+.file-pill button{background:none;border:none;color:var(--text3);cursor:pointer;font-size:15px;padding:2px;border-radius:4px}
+.file-pill button:hover{color:var(--red)}
+.gen-btn{width:100%;padding:12px;border-radius:var(--r);background:var(--accent);color:#fff;font-size:15px;font-weight:500;border:none;cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+.gen-btn:hover:not(:disabled){background:var(--accent2)}
+.gen-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* progress */
+.steps-row{display:flex;margin-bottom:14px}
+.step-item{flex:1;text-align:center;padding:7px 4px;border-bottom:2px solid var(--border);font-size:12px;color:var(--text3);font-weight:500;transition:.2s}
+.step-item.active{color:var(--accent);border-color:var(--accent);font-weight:600}
+.step-item.done{color:var(--green);border-color:var(--green)}
+.prog-wrap{height:4px;background:var(--bg3);border-radius:2px;margin-bottom:10px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#6366f1);border-radius:2px;transition:width .6s ease;width:0%}
+.prog-lbl{font-size:13px;color:var(--text2);text-align:center}
+
+/* result */
+.result-tabs{display:flex;background:var(--bg3);border-bottom:1px solid var(--border)}
+.rtab{padding:10px 18px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.13s}
+.rtab.active{color:var(--accent);border-color:var(--accent);background:var(--bg2)}
+.rpane{display:none;padding:16px}
+.rpane.active{display:block}
+.script-box{max-height:340px;overflow-y:auto;font-size:13px;line-height:1.9;background:var(--bg3);border-radius:8px;padding:14px}
+.sline{margin-bottom:2px}
+.alex{color:#1a6ef5;font-weight:600;font-family:'Instrument Serif',serif;font-size:14px}
+.jordan{color:#15803d;font-weight:600;font-family:'Instrument Serif',serif;font-size:14px}
+.audio-player{width:100%;accent-color:var(--accent);margin:8px 0}
+.wave-canvas{width:100%;height:56px;border-radius:7px;background:var(--bg3);margin-top:6px}
+.act-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.act-btn{padding:7px 13px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--text2);display:flex;align-items:center;gap:5px;transition:.13s}
+.act-btn:hover{background:var(--bg4);color:var(--text)}
+.act-btn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.act-btn.accent:hover{background:var(--accent2)}
+
+/* ═══════════════════════════════════════════════
+   CONTENT PAGES (About / Contact / Help)
+═══════════════════════════════════════════════ */
+.cpage{max-width:720px;margin:0 auto;padding:48px 24px;flex:1}
+.cpage h1{font-family:'Instrument Serif',serif;font-size:36px;letter-spacing:-.3px;margin-bottom:6px}
+.cpage .lead{font-size:16px;color:var(--text2);margin-bottom:36px;font-weight:300;line-height:1.75}
+.csec{margin-bottom:32px}
+.csec h2{font-size:17px;font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.csec p{font-size:14px;color:var(--text2);line-height:1.8;margin-bottom:8px}
+.tag-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.tag{padding:4px 11px;border-radius:16px;font-size:12px;font-weight:600}
+.tag.py{background:#fef3c7;color:#92400e}
+.tag.ai{background:var(--accentbg);color:var(--accent)}
+.tag.db{background:var(--greenbg);color:var(--green)}
+.tag.js{background:#fef9c3;color:#713f12}
+[data-theme="dark"] .tag.py{background:#2a1e08;color:#fcd34d}
+[data-theme="dark"] .tag.js{background:#2a2008;color:#fcd34d}
+.form-g{margin-bottom:14px}
+.form-g label{display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:5px}
+.form-ctrl{width:100%;padding:9px 13px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);font-size:14px;color:var(--text);transition:.15s}
+.form-ctrl:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,110,245,.1)}
+.form-ctrl::placeholder{color:var(--text3)}
+textarea.form-ctrl{resize:vertical;min-height:110px}
+.ferr{font-size:12px;color:var(--red);margin-top:3px}
+.submit-btn{width:100%;padding:11px;border-radius:var(--r);background:var(--accent);color:#fff;font-size:14px;font-weight:500;border:none;cursor:pointer;transition:.15s}
+.submit-btn:hover{background:var(--accent2)}
+/* FAQ */
+.faq-item{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:8px}
+.faq-q{padding:13px 16px;font-size:14px;font-weight:500;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;background:var(--bg2)}
+.faq-q:hover{background:var(--bg3)}
+.faq-chev{color:var(--text3);transition:.2s;font-size:12px}
+.faq-item.open .faq-chev{transform:rotate(180deg)}
+.faq-a{display:none;padding:0 16px 13px;font-size:14px;color:var(--text2);line-height:1.7;background:var(--bg2)}
+.faq-item.open .faq-a{display:block}
+/* Guide steps */
+.guide-step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.guide-step:last-child{border:none}
+.gnum{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.gcont h4{font-size:14px;font-weight:500;margin-bottom:3px}
+.gcont p{font-size:13px;color:var(--text2);line-height:1.6}
+
+/* ═══════════════════════════════════════════════
+   AUTH PAGES
+═══════════════════════════════════════════════ */
+.auth-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
+.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:32px;width:100%;max-width:400px;box-shadow:var(--shadow2)}
+.auth-logo{font-family:'Instrument Serif',serif;font-size:22px;text-align:center;margin-bottom:4px}
+.auth-sub{font-size:14px;color:var(--text2);text-align:center;margin-bottom:26px}
+.auth-link-row{text-align:center;font-size:13px;color:var(--text2);margin-top:14px}
+.auth-link-row a{color:var(--accent);cursor:pointer}
+.auth-link-row a:hover{text-decoration:underline}
+
+/* ═══════════════════════════════════════════════
+   SHARE PAGE
+═══════════════════════════════════════════════ */
+#page-share{background:var(--bg)}
+.share-hero{text-align:center;padding:40px 24px 32px}
+.share-hero h1{font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:-.3px;margin-bottom:6px}
+.share-hero p{font-size:14px;color:var(--text2)}
+.share-content{max-width:700px;margin:0 auto;padding:0 20px 40px}
+
+/* ═══════════════════════════════════════════════
+   MODALS
+═══════════════════════════════════════════════ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:24px;width:100%;max-width:440px;box-shadow:var(--shadow2);position:relative}
+.modal h3{font-family:'Instrument Serif',serif;font-size:20px;margin-bottom:6px}
+.modal p{font-size:14px;color:var(--text2);margin-bottom:14px;line-height:1.6}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;font-size:18px;color:var(--text2);cursor:pointer;padding:2px;border-radius:5px}
+.modal-close:hover{background:var(--bg3)}
+.share-row{display:flex;gap:7px}
+.share-row input{flex:1;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text)}
+.modal-foot{display:flex;justify-content:flex-end;gap:7px;margin-top:14px}
+/* rename input */
+.rename-input{width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:14px;color:var(--text);margin-bottom:12px}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media(max-width:700px){
+  .topbar-nav{display:none}
+  .sidebar{display:none;position:fixed;left:0;top:0;bottom:0;z-index:200;box-shadow:var(--shadow2)}
+  .sidebar.open{display:flex}
+  .sb-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:199}
+  .sb-backdrop.open{display:block}
+  .mob-menu{display:flex !important}
+  .status-bar{flex-direction:column;align-items:stretch}
+  .url-input{min-width:0}
+  .flow-step:not(:last-child)::after{display:none}
+  .feat-grid{grid-template-columns:1fr 1fr}
+}
+.mob-menu{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ════════════ TOASTS ════════════ -->
+<div id="toasts"></div>
+
+<!-- ════════════ TOPBAR ════════════ -->
+<nav class="topbar">
+  <div class="topbar-logo" onclick="nav('home')"><span class="dot"></span>PodcastAI</div>
+  <div class="topbar-nav">
+    <button class="nav-btn" onclick="nav('home')">Home</button>
+    <button class="nav-btn" onclick="nav('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="nav('about')">About</button>
+    <button class="nav-btn" onclick="nav('help')">Help</button>
+    <button class="nav-btn" onclick="nav('contact')">Contact</button>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn mob-menu" id="mob-menu" onclick="toggleSb()">☰</button>
+    <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">☀</button>
+    <div id="auth-btns" style="display:flex;gap:6px">
+      <button class="chip" onclick="nav('login')">Sign in</button>
+      <button class="chip filled" onclick="nav('signup')">Sign up</button>
+    </div>
+    <div id="user-area" style="display:none;align-items:center;gap:7px">
+      <div class="avatar" id="uavatar" title="Your account">?</div>
+      <button class="chip" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════
+     HOME
+════════════════════════════════════════════ -->
+<div class="page scrollable" id="page-home">
+  <div class="home-wrap">
+    <div class="hero">
+      <div class="hero-eyebrow"><span></span>AI-Powered Document to Podcast</div>
+      <h1>Turn any document into<br/>an <em>engaging podcast</em></h1>
+      <p>Upload a PDF, DOCX, or TXT. Get a fully voiced two-host conversation powered by Groq and ElevenLabs.</p>
+      <div class="hero-cta">
+        <button class="btn-hero solid" onclick="nav('dashboard')">Start generating →</button>
+        <button class="btn-hero outline" onclick="nav('help')">How it works</button>
+      </div>
+    </div>
+    <div class="feat-grid">
+      <div class="feat"><div class="feat-ico">⚡</div><h3>Lightning fast</h3><p>Parallel OCR and chunk processing handles 80+ page documents.</p></div>
+      <div class="feat"><div class="feat-ico">🎙</div><h3>Real voices</h3><p>Alex and Jordan — two distinct ElevenLabs voices for natural banter.</p></div>
+      <div class="feat"><div class="feat-ico">🧹</div><h3>Smart filtering</h3><p>Regex + LLM removes boilerplate, TOC, and cover-page noise.</p></div>
+      <div class="feat"><div class="feat-ico">🔗</div><h3>Share links</h3><p>Shareable public URLs for every podcast — no login needed to listen.</p></div>
+      <div class="feat"><div class="feat-ico">📚</div><h3>Full history</h3><p>All podcasts stored in MongoDB Atlas, accessible everywhere.</p></div>
+      <div class="feat"><div class="feat-ico">🌙</div><h3>Dark mode</h3><p>Easy on the eyes — switch themes anytime with one click.</p></div>
+    </div>
+  </div>
+  <div class="home-how">
+    <div class="home-wrap">
+      <div class="sec-title">How it works</div>
+      <div class="sec-sub">Four steps from document to broadcast</div>
+      <div class="flow">
+        <div class="flow-step"><div class="flow-n">1</div><div class="flow-lbl">Upload</div><div class="flow-sub"></div></div>
+        <div class="flow-step"><div class="flow-n">2</div><div class="flow-lbl">Extract</div><div class="flow-sub"></div></div>
+        <div class="flow-step"><div class="flow-n">3</div><div class="flow-lbl">Script</div><div class="flow-sub"></div></div>
+        <div class="flow-step"><div class="flow-n">4</div><div class="flow-lbl">Voice</div><div class="flow-sub"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     DASHBOARD
+════════════════════════════════════════════ -->
+<div class="page" id="page-dashboard">
+  <div class="sb-backdrop" id="sb-backdrop" onclick="toggleSb()"></div>
+  <div class="dash-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-top">
+        <button class="new-btn" onclick="newSession()">✦ New podcast</button>
+        <div class="sb-search">
+          <input type="text" id="sb-search" placeholder="Search history…" oninput="filterHist(this.value)"/>
+        </div>
+      </div>
+      <div class="sb-section">History</div>
+      <div class="hist-list" id="hist-list"></div>
+      <div class="sb-footer"><div class="sb-stat"><span id="hist-count">0</span> podcasts</div></div>
+    </aside>
+
+    <!-- MAIN PANEL -->
+    <div class="main-panel">
+      <!-- Status bar -->
+      <div class="status-bar">
+        <label for="url-input">Backend URL:</label>
+        <input type="text" id="url-input" class="url-input" value="http://localhost:5000" placeholder="http://localhost:5000"/>
+        <button class="test-btn" onclick="testConn()">Test</button>
+        <div class="status-pill">
+          <span class="sdot" id="sdot"></span>
+          <span id="stext">Disconnected</span>
+        </div>
+      </div>
+
+      <div class="scrollable">
+        <div class="content">
+
+          <!-- UPLOAD CARD -->
+          <div class="card" id="upload-card">
+            <div class="card-head"><span>📄</span><h3>Upload document</h3></div>
+            <div class="card-body">
+              <div class="dropzone" id="dropzone" onclick="document.getElementById('file-inp').click()">
+                <div class="dz-ico">⬆</div>
+                <div class="dz-title">Click to upload or drag &amp; drop</div>
+                <div class="dz-hint">PDF, DOCX, PPTX, TXT, MD — max 10 MB</div>
+              </div>
+              <div class="file-pill" id="file-pill" style="display:none">
+                <span>📄</span>
+                <span class="fp-name" id="fp-name"></span>
+                <span class="fp-size" id="fp-size"></span>
+                <button onclick="clearFile()" title="Remove">✕</button>
+              </div>
+              <input type="file" id="file-inp" accept=".pdf,.txt,.docx,.doc,.pptx,.ppt,.md,.markdown" style="display:none" onchange="onFileChange(this)"/>
+              <button class="gen-btn" id="gen-btn" onclick="generate()" disabled>✦ Generate podcast</button>
+            </div>
+          </div>
+
+          <!-- PROGRESS CARD -->
+          <div class="card" id="prog-card" style="display:none">
+            <div class="card-head"><span>⚙</span><h3>Generating…</h3></div>
+            <div class="card-body">
+              <div class="steps-row">
+                <div class="step-item" id="s1">Extract</div>
+                <div class="step-item" id="s2">Filter</div>
+                <div class="step-item" id="s3">Script</div>
+                <div class="step-item" id="s4">Audio</div>
+              </div>
+              <div class="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
+              <div class="prog-lbl" id="prog-lbl">Preparing…</div>
+            </div>
+          </div>
+
+          <!-- RESULT CARD -->
+          <div class="card" id="result-card" style="display:none">
+            <div class="result-tabs">
+              <div class="rtab active" onclick="switchTab('script',this)">Script</div>
+              <div class="rtab" onclick="switchTab('audio',this)">Audio</div>
+            </div>
+            <div class="rpane active" id="pane-script">
+              <div class="script-box" id="script-out"></div>
+              <div class="act-row">
+                <button class="act-btn" onclick="dlScript()">📄 Script</button>
+                <button class="act-btn accent" onclick="openShare()">🔗 Share</button>
+              </div>
+            </div>
+            <div class="rpane" id="pane-audio">
+              <audio controls class="audio-player" id="audio-el"></audio>
+              <canvas class="wave-canvas" id="wave-canvas" height="56"></canvas>
+              <div class="act-row">
+                <button class="act-btn" onclick="dlAudio()">⬇ MP3</button>
+                <button class="act-btn accent" onclick="openShare()">🔗 Share</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     ABOUT
+════════════════════════════════════════════ -->
+<div class="page scrollable" id="page-about">
+  <div class="cpage">
+    <h1>About PodcastAI</h1>
+    <p class="lead">An open-source tool that transforms static documents into listenable AI-hosted podcasts.</p>
+    <div class="csec">
+      <h2>What is PodcastAI?</h2>
+      <p>PodcastAI converts PDFs, research papers, reports, and notes into engaging two-host podcast conversations. When you have more to read than time allows — you listen instead.</p>
+      <p>The project runs entirely on your local machine (VS Code + Flask) with optional MongoDB Atlas for cloud persistence. No proprietary cloud infrastructure required.</p>
+    </div>
+    
+    <div class="csec">
+      <h2>Pipeline overview</h2>
+      <p>Documents are extracted using pypdf with a parallel OCR fallback via pytesseract. A two-layer filter (regex patterns + LLM KEEP/DISCARD) removes boilerplate. The cleaned text is chunked, hierarchically summarised, and converted into a scripted Alex/Jordan dialogue.TTS converts each line to audio, which is assembled into a WAV file and returned base64-encoded.</p>
+    </div>
+    <div class="csec">
+      <h2>Local setup</h2>
+      <p>The backend runs directly in VS Code via <code>python app.py</code>. API keys are stored in a <code>.env</code> file (never committed). The frontend is served by Flask at <code>http://localhost:5000</code>. No cloud tunnel required.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     CONTACT
+════════════════════════════════════════════ -->
+<div class="page scrollable" id="page-contact">
+  <div class="cpage" style="max-width:580px">
+    <h1>Contact</h1>
+    <p class="lead">Bug report, feature request, or just want to say hi?</p>
+    <div class="card"><div class="card-body" style="padding:24px">
+      <div class="form-g"><label>Name</label><input class="form-ctrl" id="c-name" placeholder="Your name"/></div>
+      <div class="form-g"><label>Email</label><input class="form-ctrl" id="c-email" type="email" placeholder="you@example.com"/></div>
+      <div class="form-g"><label>Message</label><textarea class="form-ctrl" id="c-msg" placeholder="Your message…"></textarea></div>
+      <button class="submit-btn" onclick="submitContact()">Send message</button>
+    </div></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     HELP
+════════════════════════════════════════════ -->
+<div class="page scrollable" id="page-help">
+  <div class="cpage">
+    <h1>Help & FAQ</h1>
+    <p class="lead">Everything you need to get started in minutes.</p>
+    <div class="csec">
+      <h2>⚙️ API Key Setup (Required)</h2>
+      <div style="background:var(--redbg);border:1px solid rgba(220,38,38,.3);border-radius:var(--r);padding:14px 16px;margin-bottom:14px;font-size:13px;color:var(--red);line-height:1.7">
+        <strong>Before generating podcasts, add real API keys to your <code>.env</code> file:</strong><br/>
+        1. <strong>GROQ_API_KEY</strong> — Free LLM key from <a href="https://console.groq.com/" target="_blank" style="color:var(--red);text-decoration:underline">console.groq.com</a><br/>
+        2. <strong>ELEVENLABS_API_KEY</strong> — Free TTS key from <a href="https://elevenlabs.io/" target="_blank" style="color:var(--red);text-decoration:underline">elevenlabs.io</a><br/>
+        3. Restart the backend server after updating <code>.env</code>.
+      </div>
+    </div>
+    <div class="csec">
+      <h2>How to use</h2>
+      <div>
+        <div class="guide-step"><div class="gnum">1</div><div class="gcont"><h4>Run the backend</h4><p>Open a terminal in VS Code and run <code>python app.py</code>. The server starts at http://localhost:5000.</p></div></div>
+        <div class="guide-step"><div class="gnum">2</div><div class="gcont"><h4>Sign in or sign up</h4><p>Create an account so your history is saved and synced. Auth uses JWT — your data stays private.</p></div></div>
+        <div class="guide-step"><div class="gnum">3</div><div class="gcont"><h4>Test the connection</h4><p>On the Dashboard, click "Test" next to the backend URL. You should see a green "Connected" pill.</p></div></div>
+        <div class="guide-step"><div class="gnum">4</div><div class="gcont"><h4>Upload your document</h4><p>Drag-and-drop or click to upload a PDF, TXT, DOCX, or PPTX. Max 10 MB.</p></div></div>
+        <div class="guide-step"><div class="gnum">5</div><div class="gcont"><h4>Generate and listen</h4><p>Click "Generate podcast". Large documents take 3–10 min. Play inline, download the WAV, or copy a share link.</p></div></div>
+      </div>
+    </div>
+    <div class="csec">
+      <h2>Frequently asked questions</h2>
+      <div>
+        <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Why does generation take so long?</span><span class="faq-chev">▾</span></div><div class="faq-a">Large documents require multiple LLM calls for summarisation plus dozens of TTS requests. A 50-page PDF typically takes 5–8 min. The progress bar shows each stage.</div></div>
+        <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>My PDF returns "no text extracted"</span><span class="faq-chev">▾</span></div><div class="faq-a">The file is scanned (image-only). Install tesseract and pdf2image: on macOS <code>brew install tesseract poppler</code>, on Ubuntu <code>sudo apt-get install -y tesseract-ocr poppler-utils &amp;&amp; pip install pytesseract pdf2image</code>.</div></div>
+        <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Where are API keys stored?</span><span class="faq-chev">▾</span></div><div class="faq-a">In a <code>.env</code> file in the project root. The <code>python-dotenv</code> library loads them automatically. Never commit <code>.env</code> — add it to <code>.gitignore</code>.</div></div>
+        <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Is a MongoDB Atlas account required?</span><span class="faq-chev">▾</span></div><div class="faq-a">No — the backend falls back to in-memory storage if MONGO_URI is not set. History is lost on restart in that mode. For persistence, add a free MongoDB Atlas cluster and paste the URI into <code>.env</code>.</div></div>
+        <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Can I change the voices?</span><span class="faq-chev">▾</span></div><div class="faq-a">Yes — edit <code>VOICE_ALEX</code> and <code>VOICE_JORDAN</code> in <code>app.py</code> with any ElevenLabs voice IDs from your account library.</div></div>
+        <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>How long is the generated podcast?</span><span class="faq-chev">▾</span></div><div class="faq-a">Length scales with content. A 10-page document → 3–5 min. An 80-page document → up to 18 min. The backend caps at 2,400 script words.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     LOGIN
+════════════════════════════════════════════ -->
+<div class="page" id="page-login">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">PodcastAI</div>
+      <div class="auth-sub">Sign in to your account</div>
+      <div class="form-g"><label>Email</label><input class="form-ctrl" id="l-email" type="email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')doLogin()"/><div class="ferr" id="l-eem"></div></div>
+      <div class="form-g"><label>Password</label><input class="form-ctrl" id="l-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/><div class="ferr" id="l-pem"></div></div>
+      <button class="submit-btn" onclick="doLogin()">Sign in</button>
+      <div class="auth-link-row">No account? <a onclick="nav('signup')">Sign up</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SIGNUP
+════════════════════════════════════════════ -->
+<div class="page" id="page-signup">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">PodcastAI</div>
+      <div class="auth-sub">Create your account</div>
+      <div class="form-g"><label>Name</label><input class="form-ctrl" id="s-name" placeholder="Your name"/><div class="ferr" id="s-nem"></div></div>
+      <div class="form-g"><label>Email</label><input class="form-ctrl" id="s-email" type="email" placeholder="you@example.com"/><div class="ferr" id="s-eem"></div></div>
+      <div class="form-g"><label>Password</label><input class="form-ctrl" id="s-pass" type="password" placeholder="Min 8 characters"/><div class="ferr" id="s-pem"></div></div>
+      <button class="submit-btn" onclick="doSignup()">Create account</button>
+      <div class="auth-link-row">Have an account? <a onclick="nav('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SHARE PAGE
+════════════════════════════════════════════ -->
+<div class="page scrollable" id="page-share">
+  <div class="share-hero">
+    <h1 id="share-title">Shared Podcast</h1>
+    <p id="share-meta"></p>
+  </div>
+  <div class="share-content">
+    <div class="card">
+      <div class="result-tabs">
+        <div class="rtab active" onclick="switchShareTab('script',this)">Script</div>
+        <div class="rtab" onclick="switchShareTab('audio',this)">Audio</div>
+      </div>
+      <div class="rpane active" id="share-pane-s"><div class="script-box" id="share-script"></div></div>
+      <div class="rpane" id="share-pane-a">
+        <audio controls class="audio-player" id="share-audio"></audio>
+        <div class="act-row" style="margin-top:8px">
+          <button class="act-btn" onclick="nav('home')">Try PodcastAI →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SHARE MODAL
+════════════════════════════════════════════ -->
+<div class="overlay" id="share-modal" style="display:none" onclick="closeModal(event,'share-modal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal(null,'share-modal')">✕</button>
+    <h3>Share this podcast</h3>
+    <p>Anyone with this link can listen — no login required.</p>
+    <div class="share-row">
+      <input type="text" id="share-url" readonly/>
+      <button class="act-btn accent" onclick="copyShare()">Copy</button>
+    </div>
+    <div class="modal-foot"><button class="act-btn" onclick="closeModal(null,'share-modal')">Done</button></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     RENAME MODAL
+════════════════════════════════════════════ -->
+<div class="overlay" id="rename-modal" style="display:none" onclick="closeModal(event,'rename-modal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal(null,'rename-modal')">✕</button>
+    <h3>Rename podcast</h3>
+    <input class="rename-input" id="rename-inp" placeholder="New title…" onkeydown="if(event.key==='Enter')confirmRename()"/>
+    <div class="modal-foot">
+      <button class="act-btn" onclick="closeModal(null,'rename-modal')">Cancel</button>
+      <button class="act-btn accent" onclick="confirmRename()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+const S = {
+  user: null,        // { id, name, email, token }
+  history: [],       // [{podcast_id, title, filename, created_at, share_id, script_preview}]
+  file: null,
+  audio64: null,
+  script: null,
+  shareId: null,
+  currentPodcastId: null,
+  generating: false,
+  connected: false,
+  stepTimer: null,
+  search: '',
+  renamingId: null,
+};
+
+// Restore session
+try {
+  const u = localStorage.getItem('pai_user');
+  if (u) S.user = JSON.parse(u);
+} catch(_){}
+
+const API = () => (document.getElementById('url-input')?.value || 'http://localhost:5000').trim().replace(/\/$/,'');
+const TOKEN = () => S.user?.token || '';
+
+// ════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const pg = document.getElementById('page-' + page);
+  if (pg) pg.classList.add('active');
+  const btn = document.querySelector(`.nav-btn[onclick*="'${page}'"]`);
+  if (btn) btn.classList.add('active');
+  document.getElementById('mob-menu').style.display = page === 'dashboard' ? 'flex' : 'none';
+  updateAuthUI();
+  if (page === 'dashboard') { renderHist(); }
+  window.scrollTo(0,0);
+}
+
+function checkRoute() {
+  const h = window.location.hash;
+  if (h.startsWith('#/share/')) { loadSharePage(h.slice(8)); return; }
+  const pages = ['home','dashboard','about','contact','help','login','signup'];
+  const p = h.startsWith('#/') ? h.slice(2) : 'home';
+  nav(pages.includes(p) ? p : 'home');
+}
+window.addEventListener('hashchange', checkRoute);
+
+// ════════════════════════════════════════════════
+//  THEME
+// ════════════════════════════════════════════════
+const THEME_KEY = 'pai_theme';
+(function initTheme(){
+  const t = localStorage.getItem(THEME_KEY) || 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  const btn = document.getElementById('theme-btn');
+  if (btn) btn.textContent = t === 'dark' ? '☽' : '☀';
+})();
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const nxt = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nxt);
+  localStorage.setItem(THEME_KEY, nxt);
+  document.getElementById('theme-btn').textContent = nxt === 'dark' ? '☽' : '☀';
+}
+
+// ════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════
+function toast(msg, type = 'info', dur = 3500) {
+  const icons = {ok:'✓', err:'✕', info:'ℹ'};
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = `<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.style.animation='tout .2s ease forwards'; setTimeout(()=>el.remove(),220); }, dur);
+}
+
+// ════════════════════════════════════════════════
+//  AUTH UI
+// ════════════════════════════════════════════════
+function updateAuthUI() {
+  const ab = document.getElementById('auth-btns');
+  const ua = document.getElementById('user-area');
+  const av = document.getElementById('uavatar');
+  if (S.user) {
+    ab.style.display = 'none'; ua.style.display = 'flex';
+    av.textContent = (S.user.name||S.user.email||'?')[0].toUpperCase();
+    av.title = S.user.name + ' (' + S.user.email + ')';
+  } else { ab.style.display = 'flex'; ua.style.display = 'none'; }
+}
+
+function isEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+
+// ════════════════════════════════════════════════
+//  AUTH API CALLS
+// ════════════════════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  ['l-eem','l-pem'].forEach(id=>document.getElementById(id).textContent='');
+  let ok = true;
+  if (!isEmail(email)){ document.getElementById('l-eem').textContent='Valid email required.'; ok=false; }
+  if (pass.length < 6){ document.getElementById('l-pem').textContent='Password too short.'; ok=false; }
+  if (!ok) return;
+  try {
+    const r = await fetch(API()+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+    const d = await r.json();
+    if (!r.ok) { toast(d.error||'Login failed.','err'); return; }
+    S.user = {...d.user, token: d.token};
+    localStorage.setItem('pai_user', JSON.stringify(S.user));
+    toast('Welcome back, '+S.user.name+'!','ok');
+    nav('dashboard');
+    await fetchHistory();
+  } catch(e){ toast('Could not reach server. Is it running?','err'); }
+}
+
+async function doSignup() {
+  const name  = document.getElementById('s-name').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const pass  = document.getElementById('s-pass').value;
+  ['s-nem','s-eem','s-pem'].forEach(id=>document.getElementById(id).textContent='');
+  let ok = true;
+  if (!name){ document.getElementById('s-nem').textContent='Name is required.'; ok=false; }
+  if (!isEmail(email)){ document.getElementById('s-eem').textContent='Valid email required.'; ok=false; }
+  if (pass.length<8){ document.getElementById('s-pem').textContent='Minimum 8 characters.'; ok=false; }
+  if (!ok) return;
+  try {
+    const r = await fetch(API()+'/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
+    const d = await r.json();
+    if (!r.ok){ toast(d.error||'Signup failed.','err'); return; }
+    S.user = {...d.user, token: d.token};
+    localStorage.setItem('pai_user', JSON.stringify(S.user));
+    toast('Welcome, '+S.user.name+'!','ok');
+    nav('dashboard');
+  } catch(e){ toast('Could not reach server.','err'); }
+}
+
+function logout() {
+  S.user = null; S.history = [];
+  localStorage.removeItem('pai_user');
+  updateAuthUI(); nav('home');
+  toast('Signed out.','info');
+}
+
+// ════════════════════════════════════════════════
+//  CONNECTION TEST
+// ════════════════════════════════════════════════
+async function testConn() {
+  document.getElementById('stext').textContent = 'Testing…';
+  try {
+    const r = await fetch(API()+'/api/status');
+    const d = await r.json();
+    S.connected = true;
+    document.getElementById('sdot').className = 'sdot on';
+    document.getElementById('stext').textContent = 'Connected';
+    toast('Connected! DB: '+d.db+', OCR: '+(d.ocr_support?'on':'off'),'ok');
+  } catch(e) {
+    S.connected = false;
+    document.getElementById('sdot').className = 'sdot off';
+    document.getElementById('stext').textContent = 'Failed';
+    toast('Cannot reach backend. Run: python app.py','err');
+  }
+}
+
+// ════════════════════════════════════════════════
+//  FILE HANDLING
+// ════════════════════════════════════════════════
+const dz = document.getElementById('dropzone');
+if (dz) {
+  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+  dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+  dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer?.files?.[0];if(f)setFile(f)});
+}
+function onFileChange(inp){ if(inp.files?.[0]) setFile(inp.files[0]); }
+function setFile(f){
+  const MB = f.size/1024/1024;
+  if (MB>10){toast('File exceeds 10 MB.','err');return;}
+  const ext = f.name.split('.').pop().toLowerCase();
+  if (!['pdf','txt','docx','doc','pptx','ppt','md','markdown'].includes(ext)){toast('Use PDF, DOCX, PPTX, TXT, or MD.','err');return;}
+  S.file = f;
+  document.getElementById('fp-name').textContent = f.name;
+  document.getElementById('fp-size').textContent = MB.toFixed(1)+' MB';
+  document.getElementById('file-pill').style.display = 'flex';
+  document.getElementById('gen-btn').disabled = false;
+}
+function clearFile(){
+  S.file=null; document.getElementById('file-inp').value='';
+  document.getElementById('file-pill').style.display='none';
+  document.getElementById('gen-btn').disabled=true;
+}
+
+// ════════════════════════════════════════════════
+//  PROGRESS STEPS
+// ════════════════════════════════════════════════
+const STEP_MSGS = ['Extracting text…','Filtering content…','Writing script…','Generating audio…'];
+const STEP_PCT  = [8, 30, 58, 82];
+function setStep(n){
+  ['s1','s2','s3','s4'].forEach((id,i)=>{
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'step-item'+(i+1<n?' done':i+1===n?' active':'');
+  });
+  const pct = n<=4 ? STEP_PCT[n-1] : 100;
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-lbl').textContent = n<=4 ? STEP_MSGS[n-1] : 'Finalising…';
+}
+
+// ════════════════════════════════════════════════
+//  GENERATE
+// ════════════════════════════════════════════════
+async function generate() {
+  if (!S.user){ toast('Sign in to generate podcasts.','info'); nav('login'); return; }
+  if (!S.file){ toast('Upload a file first.','err'); return; }
+  if (S.generating) return;
+
+  S.generating = true;
+  S.audio64 = null; S.script = null;
+  document.getElementById('gen-btn').disabled = true;
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('prog-card').style.display = 'block';
+
+  let step = 1; setStep(1);
+  S.stepTimer = setInterval(()=>{ if(step<4){step++;setStep(step);} }, 10000);
+
+  const fd = new FormData();
+  fd.append('file', S.file);
+
+  try {
+    const r = await fetch(API()+'/api/generate-podcast', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer '+TOKEN() },
+      body: fd,
+    });
+    clearInterval(S.stepTimer);
+    const data = await r.json();
+    if (!r.ok || data.error){ toast(data.error||'Server error.','err'); resetGen(); return; }
+
+    setStep(5);
+    await sleep(400);
+
+    S.script  = data.script;
+    S.audio64 = data.audio;
+    S.shareId = data.share_id;
+    S.currentPodcastId = data.podcast_id;
+
+    renderScript(data.script, 'script-out');
+    setAudio(data.audio, 'audio-el');
+    drawWaveform(data.audio);
+
+    document.getElementById('prog-card').style.display = 'none';
+    document.getElementById('result-card').style.display = 'block';
+    document.getElementById('result-card').scrollIntoView({behavior:'smooth'});
+
+    toast('Podcast ready!','ok');
+    await fetchHistory();
+
+  } catch(e){ clearInterval(S.stepTimer); toast('Request failed: '+e.message,'err'); resetGen(); }
+  S.generating = false;
+  document.getElementById('gen-btn').disabled = false;
+}
+
+function resetGen(){
+  S.generating = false;
+  clearInterval(S.stepTimer);
+  document.getElementById('prog-card').style.display = 'none';
+  document.getElementById('gen-btn').disabled = false;
+}
+
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// ════════════════════════════════════════════════
+//  RENDER SCRIPT
+// ════════════════════════════════════════════════
+function renderScript(script, targetId){
+  const box = document.getElementById(targetId);
+  if (!box) return;
+  box.innerHTML = '';
+  script.split('\n').forEach(line=>{
+    if (!line.trim()) return;
+    const d = document.createElement('div');
+    d.className = 'sline';
+    const lo = line.toLowerCase();
+    if (lo.startsWith('alex')){
+      const i = line.indexOf(':');
+      d.innerHTML = `<span class="alex">${line.slice(0,i)}</span>${line.slice(i)}`;
+    } else if (lo.startsWith('jordan')){
+      const i = line.indexOf(':');
+      d.innerHTML = `<span class="jordan">${line.slice(0,i)}</span>${line.slice(i)}`;
+    } else { d.textContent = line; }
+    box.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════════════
+//  AUDIO
+// ════════════════════════════════════════════════
+function setAudio(b64, elemId){
+  const bytes = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+  // Try MP3 first (new pipeline), fall back to WAV for legacy entries
+  const mime = _detectAudioMime(bytes);
+  const blob  = new Blob([bytes],{type: mime});
+  document.getElementById(elemId).src = URL.createObjectURL(blob);
+}
+
+function _detectAudioMime(bytes) {
+  // MP3 magic bytes: 0xFF 0xFB / 0xFF 0xF3 / 0xFF 0xF2 / ID3 tag
+  if (bytes[0] === 0xFF && (bytes[1] & 0xE0) === 0xE0) return 'audio/mpeg';
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return 'audio/mpeg'; // ID3
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'audio/wav'; // RIFF
+  return 'audio/mpeg'; // default to MP3
+}
+
+function drawWaveform(b64){
+  const cv = document.getElementById('wave-canvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  cv.width  = cv.offsetWidth * 2;
+  cv.height = 56;
+  const bytes = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  const W = cv.width, H = cv.height * 2;
+  ctx.clearRect(0, 0, W, H);
+
+  let samples;
+  const mime = _detectAudioMime(bytes);
+  if (mime === 'audio/wav' && bytes[0]===0x52) {
+    // WAV: skip 44-byte header, read Int16 samples
+    samples = new Int16Array(bytes.buffer.slice(44));
+  } else {
+    // MP3: use raw bytes as pseudo-samples for visual only
+    samples = new Int8Array(bytes.buffer);
+  }
+
+  const grad = ctx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0,   isDark ? '#6366f1' : '#1a6ef5');
+  grad.addColorStop(0.5, isDark ? '#818cf8' : '#6366f1');
+  grad.addColorStop(1,   isDark ? '#6366f1' : '#1a6ef5');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth   = 1.5;
+
+  const step = Math.max(1, Math.ceil(samples.length / W));
+  const maxVal = mime === 'audio/wav' ? 32768 : 128;
+
+  // Top waveform
+  ctx.beginPath();
+  for (let x=0; x<W; x++) {
+    let max = 0;
+    for (let j=0; j<step; j++) { const v=Math.abs(samples[x*step+j]||0)/maxVal; if(v>max)max=v; }
+    const y = (H/2) - (max * H / 2.4);
+    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Bottom waveform (mirror)
+  ctx.beginPath();
+  for (let x=0; x<W; x++) {
+    let max = 0;
+    for (let j=0; j<step; j++) { const v=Math.abs(samples[x*step+j]||0)/maxVal; if(v>max)max=v; }
+    const y = (H/2) + (max * H / 2.4);
+    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+
+// ════════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════════
+function switchTab(name, el){
+  const tabs = el.parentElement.querySelectorAll('.rtab');
+  tabs.forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pane-script').classList.toggle('active', name==='script');
+  document.getElementById('pane-audio').classList.toggle('active', name==='audio');
+}
+
+function switchShareTab(name, el){
+  const tabs = el.parentElement.querySelectorAll('.rtab');
+  tabs.forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('share-pane-s').classList.toggle('active', name==='script');
+  document.getElementById('share-pane-a').classList.toggle('active', name==='audio');
+}
+
+// ════════════════════════════════════════════════
+//  DOWNLOAD
+// ════════════════════════════════════════════════
+function dlAudio(){
+  if (!S.audio64) return;
+  const bytes = Uint8Array.from(atob(S.audio64),c=>c.charCodeAt(0));
+  const mime  = _detectAudioMime(bytes);
+  const ext   = mime === 'audio/wav' ? 'wav' : 'mp3';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes],{type: mime}));
+  a.download = 'podcast.' + ext; a.click();
+  toast('Downloading ' + ext.toUpperCase() + '…','info');
+}
+function dlScript(){
+  if (!S.script) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([S.script],{type:'text/plain'}));
+  a.download = 'script.txt'; a.click();
+  toast('Downloading script…','info');
+}
+
+// ════════════════════════════════════════════════
+//  SHARE
+// ════════════════════════════════════════════════
+function openShare(){
+  if (!S.shareId) return;
+  const url = window.location.origin + window.location.pathname + '#/share/' + S.shareId;
+  document.getElementById('share-url').value = url;
+  document.getElementById('share-modal').style.display = 'flex';
+}
+function copyShare(){
+  const inp = document.getElementById('share-url');
+  inp.select();
+  navigator.clipboard?.writeText(inp.value).catch(()=>document.execCommand('copy'));
+  toast('Link copied!','ok');
+}
+function closeModal(e, id){
+  if (!e || e.target.classList.contains('overlay'))
+    document.getElementById(id).style.display = 'none';
+}
+
+async function loadSharePage(shareId){
+  nav('share');
+  try {
+    const r = await fetch(API()+'/api/share/'+shareId);
+    const d = await r.json();
+    if (!r.ok){ document.getElementById('share-title').textContent='Not found'; return; }
+    document.getElementById('share-title').textContent = d.title || d.filename;
+    document.getElementById('share-meta').textContent  = 'Generated '+fmtDate(d.created_at);
+    renderScript(d.script, 'share-script');
+    if (d.audio) setAudio(d.audio, 'share-audio');
+  } catch(e){ document.getElementById('share-title').textContent='Could not load'; }
+}
+
+// ════════════════════════════════════════════════
+//  HISTORY
+// ════════════════════════════════════════════════
+async function fetchHistory(){
+  if (!S.user) return;
+  try {
+    const r = await fetch(API()+'/api/podcasts',{headers:{'Authorization':'Bearer '+TOKEN()}});
+    const d = await r.json();
+    if (r.ok){ S.history = d.podcasts; renderHist(); }
+  } catch(_){}
+}
+
+function renderHist(){
+  const list = document.getElementById('hist-list');
+  const q    = S.search.toLowerCase();
+  const items = S.history.filter(h=>!q||(h.title||h.filename||'').toLowerCase().includes(q));
+  document.getElementById('hist-count').textContent = S.history.length;
+  if (!items.length){
+    list.innerHTML = `<div class="sb-empty">${q?'No results':'No podcasts yet.<br/>Generate your first one!'}</div>`;
+    return;
+  }
+  list.innerHTML = items.map(h=>`
+    <div class="hist-item" onclick="loadHist('${h.podcast_id}')">
+      <span class="hist-ico">🎙</span>
+      <div class="hist-info">
+        <div class="hist-name" title="${esc(h.title||h.filename)}">${esc(h.title||h.filename)}</div>
+        <div class="hist-date">${fmtDate(h.created_at)}</div>
+      </div>
+      <button class="hist-edit" onclick="openRename(event,'${h.podcast_id}','${esc(h.title||h.filename)}')" title="Rename">✎</button>
+      <button class="hist-del" onclick="delHist(event,'${h.podcast_id}')" title="Delete">✕</button>
+    </div>
+  `).join('');
+}
+
+async function loadHist(id){
+  if (!S.user) return;
+  try {
+    const r = await fetch(API()+'/api/podcasts/'+id,{headers:{'Authorization':'Bearer '+TOKEN()}});
+    const d = await r.json();
+    if (!r.ok){ toast('Could not load.','err'); return; }
+    const p = d.podcast;
+    S.script = p.script; S.audio64 = p.audio; S.shareId = p.share_id; S.currentPodcastId = p.podcast_id;
+    renderScript(p.script,'script-out');
+    setAudio(p.audio,'audio-el');
+    drawWaveform(p.audio);
+    document.getElementById('result-card').style.display='block';
+    document.getElementById('prog-card').style.display='none';
+    document.querySelectorAll('.hist-item').forEach(el=>el.classList.remove('active'));
+    toast('Loaded: '+esc(p.title||p.filename),'info');
+    if (window.innerWidth<=700) toggleSb();
+  } catch(e){ toast('Failed to load.','err'); }
+}
+
+async function delHist(e, id){
+  e.stopPropagation();
+  if (!confirm('Delete this podcast?')) return;
+  try {
+    await fetch(API()+'/api/podcasts/'+id,{method:'DELETE',headers:{'Authorization':'Bearer '+TOKEN()}});
+    S.history = S.history.filter(h=>h.podcast_id!==id);
+    renderHist(); toast('Deleted.','info');
+  } catch(_){ toast('Failed to delete.','err'); }
+}
+
+function openRename(e, id, current){
+  e.stopPropagation();
+  S.renamingId = id;
+  document.getElementById('rename-inp').value = current;
+  document.getElementById('rename-modal').style.display = 'flex';
+  setTimeout(()=>document.getElementById('rename-inp').focus(),50);
+}
+
+async function confirmRename(){
+  const title = document.getElementById('rename-inp').value.trim();
+  if (!title){ toast('Title required.','err'); return; }
+  try {
+    await fetch(API()+'/api/podcasts/'+S.renamingId+'/rename',{
+      method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+TOKEN()},
+      body:JSON.stringify({title})
+    });
+    const p = S.history.find(h=>h.podcast_id===S.renamingId);
+    if (p) p.title = title;
+    renderHist();
+    closeModal(null,'rename-modal');
+    toast('Renamed.','ok');
+  } catch(_){ toast('Failed to rename.','err'); }
+}
+
+function filterHist(q){ S.search=q; renderHist(); }
+
+function newSession(){
+  S.file=null; S.audio64=null; S.script=null; S.shareId=null;
+  document.getElementById('file-inp').value='';
+  document.getElementById('file-pill').style.display='none';
+  document.getElementById('gen-btn').disabled=true;
+  document.getElementById('result-card').style.display='none';
+  document.getElementById('prog-card').style.display='none';
+  document.querySelectorAll('.hist-item').forEach(el=>el.classList.remove('active'));
+  if (window.innerWidth<=700) toggleSb();
+}
+
+// ════════════════════════════════════════════════
+//  CONTACT
+// ════════════════════════════════════════════════
+function submitContact(){
+  const n=document.getElementById('c-name').value.trim();
+  const e=document.getElementById('c-email').value.trim();
+  const m=document.getElementById('c-msg').value.trim();
+  if (!n||!e||!m){toast('Please fill all fields.','err');return;}
+  if (!isEmail(e)){toast('Valid email required.','err');return;}
+  toast('Message sent! We\'ll be in touch.','ok');
+  document.getElementById('c-name').value='';
+  document.getElementById('c-email').value='';
+  document.getElementById('c-msg').value='';
+}
+
+// ════════════════════════════════════════════════
+//  FAQ
+// ════════════════════════════════════════════════
+function toggleFaq(el){ el.closest('.faq-item').classList.toggle('open'); }
+
+// ════════════════════════════════════════════════
+//  SIDEBAR MOBILE
+// ════════════════════════════════════════════════
+function toggleSb(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sb-backdrop').classList.toggle('open');
+}
+
+// ════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════
+function fmtDate(iso){
+  if (!iso) return '';
+  const d=new Date(iso), now=new Date(), diff=(now-d)/1000;
+  if (diff<60) return 'just now';
+  if (diff<3600) return Math.floor(diff/60)+'m ago';
+  if (diff<86400) return Math.floor(diff/3600)+'h ago';
+  return d.toLocaleDateString();
+}
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+updateAuthUI();
+checkRoute();
+if (S.user) fetchHistory();
+</script>
+</body>
+</html>
